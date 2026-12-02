@@ -8,15 +8,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: knapp, freundlich, wie ein guter Laden-Verkäufer
-   IDEA: das Ergebnis ist ein Kleidungs-Etikett (Hang-Tag) mit Loch und Faden
-   PICTURE: Foto-Ablage oben, darunter das Etikett mit Marke, Details und Shop-Links
-   COLOUR and TYPE: Weiß, Tinte, ein kräftiges Rot als Etiketten-Akzent; Archivo + Inter
-   LAYOUT: eine ruhige Spalte, max 720px, auf dem Handy alles untereinander */
-:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#6b6b6b,#a5a5a5);--line:light-dark(#e2dfd8,#2e2e2e);--acc:#e0322b;--accInk:#fff}
+   IDEA: Ergebnisse und Favoriten wie Karten mit Etikett
+   PICTURE: Foto-Ablage oben, Ergebnis mit Shop-Liste, Fenster mit Verlauf/Favoriten als Bild-Karten
+   COLOUR and TYPE: Weiß, Tinte, kräftiges Rot als Akzent; Archivo + Inter
+   LAYOUT: eine ruhige Spalte, max 720px, Fenster als Overlay */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#6b6b6b,#a5a5a5);--line:light-dark(#e2dfd8,#2e2e2e);--acc:#e0322b;--accInk:#fff;--gold:#e8a317}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:720px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 64px}
+body.lock{overflow:hidden}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 64px}
+
+/* Kopfzeile mit Begrüßung */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.hi{font:600 17px Archivo,sans-serif}
+.hi small{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav button{min-height:44px;padding:0 14px;font-size:15px;display:flex;align-items:center;gap:8px}
+.cnt{font-size:12px;font-weight:600;background:var(--line);color:var(--ink);border-radius:99px;padding:1px 8px}
+
 h1{font:800 clamp(32px,7vw,48px)/1.05 Archivo,sans-serif;margin:0 0 8px;text-wrap:balance;letter-spacing:-.02em}
 .sub{color:var(--mute);margin:0 0 24px}
 .drop{position:relative;display:grid;place-items:center;min-height:300px;border:2px dashed var(--line);border-radius:18px;background:var(--card);cursor:pointer;overflow:hidden;transition:border-color .2s}
@@ -27,44 +37,88 @@ h1{font:800 clamp(32px,7vw,48px)/1.05 Archivo,sans-serif;margin:0 0 8px;text-wra
 .empty svg{display:block;margin:0 auto 12px}
 .empty b{display:block;color:var(--ink);font:600 18px Archivo,sans-serif}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;cursor:pointer}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;cursor:pointer;color:var(--ink)}
 button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .go{background:var(--acc);color:var(--accInk);flex:1}
 .go:disabled{opacity:.45;cursor:not-allowed}
-.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
 .status{margin-top:16px;color:var(--mute);min-height:1.5em}
 .err{color:var(--acc)}
+
+/* Ergebnis */
 .res{margin-top:28px;scroll-margin-top:16px;animation:in .4s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){.res{animation:none}}
-.head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
-.brand{font:800 clamp(28px,6vw,40px)/1.05 Archivo,sans-serif}
-.kind{color:var(--mute);margin:6px 0 0}
-.conf{flex:none;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:#1f9d55;color:#fff;white-space:nowrap}
-.conf.mid{background:#e8a317;color:#141414}.conf.low{background:var(--line);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.res,.panel{animation:none}}
+.head{display:flex;align-items:flex-start;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.head img{flex:none;width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--bg)}
+.head .txt{flex:1}
+.brand{font:800 clamp(26px,6vw,38px)/1.05 Archivo,sans-serif}
+.kind{color:var(--mute);margin:4px 0 0}
+.conf{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#1f9d55;color:#fff;white-space:nowrap;margin-top:8px}
+.conf.mid{background:var(--gold);color:#141414}.conf.low{background:var(--line);color:var(--ink)}
+.star{flex:none;min-height:44px;width:44px;padding:0;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);font-size:22px;line-height:1;color:var(--mute)}
+.star.on{color:var(--gold);border-color:var(--gold)}
 .lbl{font-size:14px;color:var(--mute);margin:22px 0 8px}
 .q{display:flex;gap:8px;flex-wrap:wrap}
-.q button{min-height:40px;padding:0 14px;font-size:14px;font-weight:500;background:var(--card);color:var(--ink);border:1.5px solid var(--line);text-align:left}
+.q button{min-height:40px;padding:0 14px;font-size:14px;font-weight:500;background:var(--card);border:1.5px solid var(--line);text-align:left}
 .q button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:var(--accInk)}
 .shops{display:grid;gap:8px;margin-top:16px}
 .shops a{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
 .shops a:hover{border-color:var(--acc);transform:translateX(3px)}
-.shops a.top{border-color:var(--acc)}
+.shops a.top1{border-color:var(--acc)}
 .ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#fff;font:800 18px Archivo,sans-serif}
 .nm{flex:1;display:flex;flex-direction:column;line-height:1.3}
 .nm b{font-size:17px}
 .nm small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arr{flex:none;font-weight:600;color:var(--acc);font-size:14px}
 @media(max-width:420px){.arr{font-size:0}.arr::after{content:"→";font-size:18px}}
+
 .acc{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:36px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:15px}
 .acc button{min-height:44px;font-size:15px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
+
+/* Fenster für Verlauf / Favoriten */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.panel{width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;background:var(--bg);border-radius:22px 22px 0 0;animation:up .3s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:700px){.ov{align-items:center}.panel{border-radius:22px;max-height:82vh}}
+.ph{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.tabs{flex:1;display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:40px;padding:0 10px;font-size:15px;background:transparent;border-radius:9px}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk)}
+.x{min-height:44px;width:44px;padding:0;font-size:22px;background:var(--card);border:1px solid var(--line)}
+.pb{overflow-y:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:12px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card .pic{position:relative;aspect-ratio:1/1;background:var(--bg)}
+.card .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.card .pic .star{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.92);color:#8a8a8a;border:0}
+.card .pic .star.on{color:var(--gold)}
+.card .info{padding:12px 14px 4px;flex:1}
+.card .b{font:800 20px/1.1 Archivo,sans-serif}
+.card .m{color:var(--mute);font-size:14px;margin-top:3px}
+.card .d{color:var(--mute);font-size:12px;margin-top:6px}
+.card .act{display:flex;gap:6px;padding:10px 14px 14px}
+.card .act button{min-height:40px;font-size:14px;padding:0 12px}
+.card .act .open{flex:1;background:var(--acc);color:var(--accInk)}
+.card .act .del{background:transparent;border:1.5px solid var(--line);color:var(--mute)}
+.none{text-align:center;color:var(--mute);padding:40px 16px}
+.none b{display:block;color:var(--ink);font:600 18px Archivo,sans-serif;margin-bottom:4px}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="top">
+    <div class="hi" id="hi">Willkommen!<small>Melde dich an, um Verlauf und Favoriten zu speichern.</small></div>
+    <div class="nav">
+      <button class="ghost" id="btnHist" type="button">Verlauf <span class="cnt" id="cntHist">0</span></button>
+      <button class="ghost" id="btnFav" type="button">★ Favoriten <span class="cnt" id="cntFav">0</span></button>
+    </div>
+  </div>
+
   <h1>Kleider-Finder</h1>
-  <p class="sub">Foto von einem Kleidungsstück hochladen – die KI erkennt Marke und Details und sucht es in Shops.</p>
+  <p class="sub">Foto von einem Kleidungsstück hochladen – die KI erkennt die Marke und sucht es in Shops.</p>
 
   <label class="drop" id="drop">
     <input type="file" id="file" accept="image/*" aria-label="Foto auswählen">
@@ -84,10 +138,24 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
   <div id="out"></div>
 
   <div class="acc" id="acc">
-    <span id="who">Für die Suche brauchst du ein kostenloses Puter-Konto.</span>
+    <span id="who">Puter wird geladen …</span>
     <button class="ghost" id="login">Mit Puter anmelden</button>
   </div>
-  <p class="note">Die KI läuft über dein Puter-Konto mit monatlichem Gratis-Guthaben. Das Foto wird dafür an Puter geschickt.</p>
+  <p class="note">Die KI läuft über dein Puter-Konto mit monatlichem Gratis-Guthaben. Das Foto wird dafür an Puter geschickt. Verlauf und Favoriten werden in deinem Puter-Konto gespeichert.</p>
+</div>
+
+<!-- Fenster: Verlauf / Favoriten -->
+<div class="ov" id="ov" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-label="Verlauf und Favoriten">
+    <div class="ph">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabHist" aria-selected="true">Verlauf</button>
+        <button type="button" role="tab" id="tabFav" aria-selected="false">★ Favoriten</button>
+      </div>
+      <button class="x" id="close" type="button" aria-label="Schließen">×</button>
+    </div>
+    <div class="pb" id="pb"></div>
+  </div>
 </div>
 
 <script src="https://js.puter.com/v2/"></script>
@@ -96,7 +164,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 const $ = id => document.getElementById(id);
 const fileIn = $('file'), drop = $('drop'), prev = $('prev'), empty = $('empty');
 const go = $('go'), reset = $('reset'), status = $('status'), out = $('out');
-let blob = null, busy = false;
+const loginBtn = $('login'), who = $('who'), hi = $('hi');
+const ov = $('ov'), pb = $('pb'), tabHist = $('tabHist'), tabFav = $('tabFav');
+let blob = null, thumb = '', busy = false;
+let verlauf = [], favoriten = [], tab = 'hist';
+
+const MAX_VERLAUF = 30;
+const MODELL = 'gpt-6-luna';   // Bild-KI bei Puter; wenn sie nicht geht, wird das Standard-Modell genommen
 
 const SHOPS = [
   ['Google Shopping', q => 'https://www.google.com/search?tbm=shop&q=' + q],
@@ -109,28 +183,48 @@ const SHOPS = [
 ];
 const COLORS = ['#4285f4', '#34a853', '#ff6900', '#ff9900', '#e53238', '#09b1ba', '#141414'];
 
-function setStatus(t, err){ status.textContent = t; status.className = 'status' + (err ? ' err' : ''); }
+const PROMPT = `Du bist ein Mode-Experte. Finde heraus, welches Kleidungsstück auf dem Foto ist.
+Achte dafür genau auf Logos, Schriftzüge, Etiketten, Nähte, Reißverschlüsse, Taschen, Muster, Material und typische Design-Merkmale bekannter Marken.
+Rate die Marke nur, wenn es Hinweise gibt; sonst "Unbekannt".
+Antworte NUR mit JSON, ohne Beschreibung, ohne Markdown, alles auf Deutsch:
+{"art":"z.B. Kapuzenpullover","marke":"Marke oder Unbekannt","modell":"vermutetes Modell oder leer","sicherheit":"hoch|mittel|niedrig",
+"suchbegriffe":["3-4 möglichst genaue Suchbegriffe für Online-Shops mit Marke, Modell und Farbe, der beste zuerst"]}
+Wenn auf dem Foto kein Kleidungsstück ist, setze "art" auf "Kein Kleidungsstück".`;
 
-// Bild verkleinern, damit es schneller zur KI geht
-function shrink(file){
+// ---------- Hilfen ----------
+function setStatus(t, err){ status.textContent = t; status.className = 'status' + (err ? ' err' : ''); }
+function el(tag, cls, text){ const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+const str = v => (typeof v === 'string' ? v.trim() : '');
+const arr = v => Array.isArray(v) ? v.map(str).filter(Boolean) : [];
+const sicher = u => (typeof u === 'string' && u.startsWith('data:image/')) ? u : '';
+function datum(ms){
+  const d = new Date(ms);
+  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ---------- Bild verkleinern + kleines Vorschaubild ----------
+function ladeBild(file){
   return new Promise((res, rej) => {
     const img = new Image();
-    img.onload = () => {
-      const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => b ? res(b) : rej(new Error('Bild konnte nicht gelesen werden')), 'image/jpeg', 0.88);
-    };
+    img.onload = () => res(img);
     img.onerror = () => rej(new Error('Das ist kein lesbares Bild'));
     img.src = URL.createObjectURL(file);
   });
+}
+function zeichne(img, max){
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
 }
 
 async function pick(file){
   if (!file || !file.type.startsWith('image/')) { setStatus('Bitte ein Bild auswählen.', true); return; }
   try {
-    blob = await shrink(file);
+    const img = await ladeBild(file);
+    blob = await new Promise((res, rej) => zeichne(img, 1280).toBlob(b => b ? res(b) : rej(new Error('Bild konnte nicht gelesen werden')), 'image/jpeg', 0.88));
+    thumb = zeichne(img, 240).toDataURL('image/jpeg', 0.7);
     prev.src = URL.createObjectURL(blob); prev.hidden = false; empty.hidden = true;
     go.disabled = false; reset.hidden = false; out.innerHTML = ''; setStatus('');
   } catch(e){ setStatus(e.message, true); }
@@ -140,35 +234,28 @@ fileIn.addEventListener('change', () => pick(fileIn.files[0]));
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); });
-reset.addEventListener('click', () => { blob = null; fileIn.value = ''; prev.hidden = true; empty.hidden = false; go.disabled = true; reset.hidden = true; out.innerHTML = ''; setStatus(''); });
+reset.addEventListener('click', () => { blob = null; thumb = ''; fileIn.value = ''; prev.hidden = true; empty.hidden = false; go.disabled = true; reset.hidden = true; out.innerHTML = ''; setStatus(''); });
 
-// ---------- Puter: Anmeldung und KI ----------
-const MODELL = 'gpt-6-luna';   // Bild-KI bei Puter; wenn sie nicht geht, wird das Standard-Modell genommen
-
-const PROMPT = `Du bist ein Mode-Experte. Finde heraus, welches Kleidungsstück auf dem Foto ist.
-Achte dafür genau auf Logos, Schriftzüge, Etiketten, Nähte, Reißverschlüsse, Taschen, Muster, Material und typische Design-Merkmale bekannter Marken.
-Rate die Marke nur, wenn es Hinweise gibt; sonst "Unbekannt".
-Antworte NUR mit JSON, ohne Beschreibung, ohne Markdown, alles auf Deutsch:
-{"art":"z.B. Kapuzenpullover","marke":"Marke oder Unbekannt","modell":"vermutetes Modell oder leer","sicherheit":"hoch|mittel|niedrig",
-"suchbegriffe":["3-4 möglichst genaue Suchbegriffe für Online-Shops mit Marke, Modell und Farbe, der beste zuerst"]}
-Wenn auf dem Foto kein Kleidungsstück ist, setze "art" auf "Kein Kleidungsstück".`;
-
-const loginBtn = $('login'), who = $('who');
-
+// ---------- Puter: Anmeldung ----------
 function angemeldet(){
   try { return !!(window.puter && puter.auth.isSignedIn()); } catch(e){ return false; }
 }
 
 async function zeigeKonto(){
-  if (!window.puter) { who.textContent = 'Puter konnte nicht geladen werden. Seite neu laden.'; loginBtn.hidden = true; return; }
   if (angemeldet()) {
     let name = '';
     try { const u = await puter.auth.getUser(); name = u && u.username ? u.username : ''; } catch(e){}
     who.textContent = name ? 'Angemeldet als ' + name : 'Angemeldet';
     loginBtn.textContent = 'Abmelden';
+    hi.innerHTML = '';
+    hi.append(document.createTextNode('Hallo' + (name ? ', ' + name : '') + '!'), el('small', null, 'Schön, dass du da bist.'));
+    await ladeDaten();
   } else {
     who.textContent = 'Für die Suche brauchst du ein kostenloses Puter-Konto.';
     loginBtn.textContent = 'Mit Puter anmelden';
+    hi.innerHTML = '';
+    hi.append(document.createTextNode('Willkommen!'), el('small', null, 'Melde dich an, um Verlauf und Favoriten zu speichern.'));
+    verlauf = []; favoriten = []; zaehler();
   }
 }
 
@@ -179,25 +266,73 @@ async function anmelden(){
 }
 
 loginBtn.addEventListener('click', async () => {
+  if (!window.puter) return;
   if (angemeldet()) { try { puter.auth.signOut(); } catch(e){} await zeigeKonto(); }
   else await anmelden();
 });
 
-// Warten, bis Puter geladen ist (bis zu 10 Sekunden), statt sofort aufzugeben
-(async () => {
-  who.textContent = 'Puter wird geladen …';
-  for (let i = 0; i < 40 && !window.puter; i++) await new Promise(r => setTimeout(r, 250));
-  if (!window.puter) {
-    who.textContent = location.protocol === 'file:' || location.hostname === ''
-      ? 'Puter geht nur, wenn die Seite online ist (z. B. über GitHub Pages), nicht als geöffnete Datei.'
-      : 'Puter konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.';
-    loginBtn.hidden = true;
-    return;
-  }
-  zeigeKonto();
-})();
+// ---------- Speichern im Puter-Konto (Verlauf + Favoriten) ----------
+function parse(v){ if (typeof v === 'string') { try { return JSON.parse(v); } catch(e){ return null; } } return v; }
 
-// Text der KI holen (kann String oder Liste sein) und JSON herausziehen
+async function liste(prefix){
+  try {
+    const rows = await puter.kv.list(prefix + '*', true);
+    return (rows || []).map(r => parse(r.value)).filter(x => x && x.id).sort((a, b) => b.id - a.id);
+  } catch(e){ return []; }
+}
+
+async function ladeDaten(){
+  verlauf = await liste('hist:');
+  favoriten = await liste('fav:');
+  zaehler();
+}
+
+function zaehler(){
+  $('cntHist').textContent = verlauf.length;
+  $('cntFav').textContent = favoriten.length;
+}
+
+async function speichereVerlauf(eintrag){
+  if (!angemeldet()) return;
+  try {
+    await puter.kv.set('hist:' + eintrag.id, JSON.stringify(eintrag));
+    verlauf.unshift(eintrag);
+    while (verlauf.length > MAX_VERLAUF) { const alt = verlauf.pop(); puter.kv.del('hist:' + alt.id).catch(() => {}); }
+    zaehler();
+  } catch(e){ console.warn('Verlauf nicht gespeichert', e); }
+}
+
+const istFav = id => favoriten.some(f => f.id === id);
+
+async function toggleFav(eintrag){
+  if (!angemeldet() && !(await anmelden())) return false;
+  try {
+    if (istFav(eintrag.id)) {
+      await puter.kv.del('fav:' + eintrag.id);
+      favoriten = favoriten.filter(f => f.id !== eintrag.id);
+    } else {
+      await puter.kv.set('fav:' + eintrag.id, JSON.stringify(eintrag));
+      favoriten.unshift(eintrag);
+    }
+    zaehler();
+  } catch(e){ setStatus('Favorit konnte nicht gespeichert werden.', true); }
+  return istFav(eintrag.id);
+}
+
+function sternKnopf(eintrag, onChange){
+  const b = el('button', 'star' + (istFav(eintrag.id) ? ' on' : ''), istFav(eintrag.id) ? '★' : '☆');
+  b.type = 'button';
+  b.setAttribute('aria-label', 'Favorit');
+  b.addEventListener('click', async e => {
+    e.stopPropagation();
+    const on = await toggleFav(eintrag);
+    b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on);
+    if (onChange) onChange();
+  });
+  return b;
+}
+
+// ---------- KI-Suche ----------
 function antwortText(r){
   const c = r && r.message ? r.message.content : r;
   if (typeof c === 'string') return c;
@@ -221,8 +356,15 @@ go.addEventListener('click', async () => {
     let r;
     try { r = await puter.ai.chat(PROMPT, datei, { model: MODELL }); }
     catch(e){ r = await puter.ai.chat(PROMPT, datei); }   // Ersatz: Standard-Modell
+    const k = leseJSON(antwortText(r));
     setStatus('');
-    render(leseJSON(antwortText(r)));
+    const eintrag = {
+      id: Date.now(), bild: thumb,
+      art: str(k.art), marke: str(k.marke) || 'Unbekannt', modell: str(k.modell),
+      sicherheit: str(k.sicherheit).toLowerCase(), suchbegriffe: arr(k.suchbegriffe)
+    };
+    render(eintrag);
+    if (eintrag.art !== 'Kein Kleidungsstück') speichereVerlauf(eintrag);
   } catch(e){
     const msg = (e && (e.message || (e.error && e.error.message))) || 'unbekannt';
     setStatus('Fehler: ' + msg, true);
@@ -230,39 +372,33 @@ go.addEventListener('click', async () => {
   busy = false; go.disabled = !blob;
 });
 
-function el(tag, cls, text){ const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-const str = v => (typeof v === 'string' ? v.trim() : '');
-const arr = v => Array.isArray(v) ? v.map(str).filter(Boolean) : [];
-
-function render(r){
+// ---------- Ergebnis anzeigen ----------
+function render(e){
+  out.innerHTML = '';
   const box = el('section', 'res');
-  if (str(r.art) === 'Kein Kleidungsstück') { box.append(el('p', 'kind', 'Kein Kleidungsstück erkannt – versuch ein anderes Foto.')); out.append(box); return; }
+  if (e.art === 'Kein Kleidungsstück') { box.append(el('p', 'kind', 'Kein Kleidungsstück erkannt – versuch ein anderes Foto.')); out.append(box); return; }
 
-  // Kopf: Marke groß, darunter Modell/Art + Sicherheit
   const head = el('div', 'head');
-  const left = el('div');
-  left.append(el('div', 'brand', str(r.marke) || 'Unbekannt'));
-  left.append(el('p', 'kind', [str(r.modell), str(r.art)].filter(Boolean).join(' · ') || 'Kleidungsstück'));
-  const s = str(r.sicherheit).toLowerCase();
-  head.append(left, el('span', 'conf' + (s === 'mittel' ? ' mid' : s === 'niedrig' ? ' low' : ''), s ? s + ' sicher' : '?'));
+  if (sicher(e.bild)) { const im = el('img'); im.src = e.bild; im.alt = ''; head.append(im); }
+  const txt = el('div', 'txt');
+  txt.append(el('div', 'brand', e.marke || 'Unbekannt'));
+  txt.append(el('p', 'kind', [e.modell, e.art].filter(Boolean).join(' · ') || 'Kleidungsstück'));
+  const s = e.sicherheit;
+  txt.append(el('span', 'conf' + (s === 'mittel' ? ' mid' : s === 'niedrig' ? ' low' : ''), s ? s + ' sicher' : 'Sicherheit unbekannt'));
+  head.append(txt, sternKnopf(e));
   box.append(head);
 
-  const qs = arr(r.suchbegriffe);
-  if (!qs.length) qs.push([str(r.marke), str(r.art)].filter(x => x && x !== 'Unbekannt').join(' '));
-
-  // Suchbegriff-Auswahl
+  const qs = e.suchbegriffe && e.suchbegriffe.length ? e.suchbegriffe.slice() : [[e.marke, e.art].filter(x => x && x !== 'Unbekannt').join(' ')];
   box.append(el('p', 'lbl', 'Gesucht wird nach:'));
   const qrow = el('div', 'q');
   box.append(qrow);
-
-  // Shop-Liste: eine große Zeile pro Shop
   const shops = el('div', 'shops');
   box.append(shops);
   const fill = q => {
     shops.innerHTML = '';
     const enc = encodeURIComponent(q);
     SHOPS.forEach(([name, url], i) => {
-      const a = el('a', i === 0 ? 'top' : null); a.href = url(enc); a.target = '_blank'; a.rel = 'noopener';
+      const a = el('a', i === 0 ? 'top1' : null); a.href = url(enc); a.target = '_blank'; a.rel = 'noopener';
       const ic = el('span', 'ic', name[0]); ic.style.background = COLORS[i % COLORS.length];
       const t = el('span', 'nm'); t.append(el('b', null, name), el('small', null, q));
       a.append(ic, t, el('span', 'arr', 'Öffnen →'));
@@ -275,6 +411,86 @@ function render(r){
   out.append(box);
   box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
+
+// ---------- Fenster: Verlauf / Favoriten ----------
+function oeffne(welches){
+  tab = welches;
+  ov.hidden = false; document.body.classList.add('lock');
+  zeigeTab();
+  $('close').focus();
+}
+function schliesse(){ ov.hidden = true; document.body.classList.remove('lock'); }
+
+function zeigeTab(){
+  tabHist.setAttribute('aria-selected', tab === 'hist');
+  tabFav.setAttribute('aria-selected', tab === 'fav');
+  pb.innerHTML = '';
+
+  if (!angemeldet()) {
+    const n = el('div', 'none');
+    n.append(el('b', null, 'Nicht angemeldet'), document.createTextNode('Melde dich mit Puter an, um deinen Verlauf und deine Favoriten zu sehen.'));
+    const b = el('button', 'go', 'Mit Puter anmelden'); b.style.marginTop = '16px'; b.style.flex = 'none';
+    b.addEventListener('click', async () => { await anmelden(); zeigeTab(); });
+    n.append(el('br'), b);
+    pb.append(n); return;
+  }
+
+  const liste = tab === 'hist' ? verlauf : favoriten;
+  if (!liste.length) {
+    const n = el('div', 'none');
+    n.append(el('b', null, tab === 'hist' ? 'Noch keine Suchen' : 'Noch keine Favoriten'),
+      document.createTextNode(tab === 'hist' ? 'Deine Suchen erscheinen hier automatisch.' : 'Tippe beim Ergebnis auf den Stern ☆, um es hier zu speichern.'));
+    pb.append(n); return;
+  }
+
+  const grid = el('div', 'grid');
+  liste.forEach(e => {
+    const c = el('article', 'card');
+    const pic = el('div', 'pic');
+    if (sicher(e.bild)) { const im = el('img'); im.src = e.bild; im.alt = e.marke || ''; im.loading = 'lazy'; pic.append(im); }
+    pic.append(sternKnopf(e, () => { if (tab === 'fav') zeigeTab(); }));
+    const info = el('div', 'info');
+    info.append(el('div', 'b', e.marke || 'Unbekannt'));
+    info.append(el('div', 'm', [e.modell, e.art].filter(Boolean).join(' · ') || 'Kleidungsstück'));
+    info.append(el('div', 'd', datum(e.id)));
+    const act = el('div', 'act');
+    const open = el('button', 'open', 'Shops öffnen'); open.type = 'button';
+    open.addEventListener('click', () => { schliesse(); if (sicher(e.bild)) { prev.src = e.bild; prev.hidden = false; empty.hidden = true; } render(e); });
+    const del = el('button', 'del', 'Löschen'); del.type = 'button';
+    del.addEventListener('click', async () => {
+      const key = (tab === 'hist' ? 'hist:' : 'fav:') + e.id;
+      try { await puter.kv.del(key); } catch(err){}
+      if (tab === 'hist') verlauf = verlauf.filter(x => x.id !== e.id);
+      else favoriten = favoriten.filter(x => x.id !== e.id);
+      zaehler(); zeigeTab();
+    });
+    act.append(open, del);
+    c.append(pic, info, act);
+    grid.append(c);
+  });
+  pb.append(grid);
+}
+
+$('btnHist').addEventListener('click', () => oeffne('hist'));
+$('btnFav').addEventListener('click', () => oeffne('fav'));
+tabHist.addEventListener('click', () => { tab = 'hist'; zeigeTab(); });
+tabFav.addEventListener('click', () => { tab = 'fav'; zeigeTab(); });
+$('close').addEventListener('click', schliesse);
+ov.addEventListener('click', e => { if (e.target === ov) schliesse(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) schliesse(); });
+
+// ---------- Start: auf Puter warten ----------
+(async () => {
+  for (let i = 0; i < 40 && !window.puter; i++) await new Promise(r => setTimeout(r, 250));
+  if (!window.puter) {
+    who.textContent = location.protocol === 'file:' || location.hostname === ''
+      ? 'Puter geht nur, wenn die Seite online ist (z. B. über GitHub Pages), nicht als geöffnete Datei.'
+      : 'Puter konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.';
+    loginBtn.hidden = true;
+    return;
+  }
+  zeigeKonto();
+})();
 }
 </script>
 </body>
