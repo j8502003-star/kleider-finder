@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kleider-Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: knapp, freundlich, wie ein guter Laden-Verkäufer
+   IDEA: das Ergebnis ist ein Kleidungs-Etikett (Hang-Tag) mit Loch und Faden
+   PICTURE: Foto-Ablage oben, darunter das Etikett mit Marke, Details und Shop-Links
+   COLOUR and TYPE: Weiß, Tinte, ein kräftiges Rot als Etiketten-Akzent; Archivo + Inter
+   LAYOUT: eine ruhige Spalte, max 720px, auf dem Handy alles untereinander */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#6b6b6b,#a5a5a5);--line:light-dark(#e2dfd8,#2e2e2e);--acc:#e0322b;--accInk:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 64px}
+h1{font:800 clamp(32px,7vw,48px)/1.05 Archivo,sans-serif;margin:0 0 8px;text-wrap:balance;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 24px}
+.drop{position:relative;display:grid;place-items:center;min-height:300px;border:2px dashed var(--line);border-radius:18px;background:var(--card);cursor:pointer;overflow:hidden;transition:border-color .2s}
+.drop:hover,.drop.over{border-color:var(--acc)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop img{width:100%;max-height:440px;object-fit:contain;display:block}
+.empty{text-align:center;padding:24px;color:var(--mute)}
+.empty svg{display:block;margin:0 auto 12px}
+.empty b{display:block;color:var(--ink);font:600 18px Archivo,sans-serif}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.go{background:var(--acc);color:var(--accInk);flex:1}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.status{margin-top:16px;color:var(--mute);min-height:1.5em}
+.err{color:var(--acc)}
+.res{margin-top:28px;scroll-margin-top:16px;animation:in .4s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.res{animation:none}}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.brand{font:800 clamp(28px,6vw,40px)/1.05 Archivo,sans-serif}
+.kind{color:var(--mute);margin:6px 0 0}
+.conf{flex:none;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:#1f9d55;color:#fff;white-space:nowrap}
+.conf.mid{background:#e8a317;color:#141414}.conf.low{background:var(--line);color:var(--ink)}
+.lbl{font-size:14px;color:var(--mute);margin:22px 0 8px}
+.q{display:flex;gap:8px;flex-wrap:wrap}
+.q button{min-height:40px;padding:0 14px;font-size:14px;font-weight:500;background:var(--card);color:var(--ink);border:1.5px solid var(--line);text-align:left}
+.q button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:var(--accInk)}
+.shops{display:grid;gap:8px;margin-top:16px}
+.shops a{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
+.shops a:hover{border-color:var(--acc);transform:translateX(3px)}
+.shops a.top{border-color:var(--acc)}
+.ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#fff;font:800 18px Archivo,sans-serif}
+.nm{flex:1;display:flex;flex-direction:column;line-height:1.3}
+.nm b{font-size:17px}
+.nm small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arr{flex:none;font-weight:600;color:var(--acc);font-size:14px}
+@media(max-width:420px){.arr{font-size:0}.arr::after{content:"→";font-size:18px}}
+.acc{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:36px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:15px}
+.acc button{min-height:44px;font-size:15px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kleider-Finder</h1>
+  <p class="sub">Foto von einem Kleidungsstück hochladen – die KI erkennt Marke und Details und sucht es in Shops.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/*" aria-label="Foto auswählen">
+    <div class="empty" id="empty">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M22 8 L32 14 L42 8 L58 18 L52 30 L46 27 L46 56 L18 56 L18 27 L12 30 L6 18 Z"/></svg>
+      <b>Foto hier ablegen oder tippen</b>
+      Am besten das ganze Teil, gut beleuchtet, Logo sichtbar
+    </div>
+    <img id="prev" alt="Dein Foto" hidden>
+  </label>
+
+  <div class="row">
+    <button class="go" id="go" disabled>Kleidungsstück suchen</button>
+    <button class="ghost" id="reset" hidden>Neues Foto</button>
+  </div>
+  <div class="status" id="status" role="status"></div>
+  <div id="out"></div>
+
+  <div class="acc" id="acc">
+    <span id="who">Für die Suche brauchst du ein kostenloses Puter-Konto.</span>
+    <button class="ghost" id="login">Mit Puter anmelden</button>
+  </div>
+  <p class="note">Die KI läuft über dein Puter-Konto mit monatlichem Gratis-Guthaben. Das Foto wird dafür an Puter geschickt.</p>
+</div>
+
+<script src="https://js.puter.com/v2/"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const fileIn = $('file'), drop = $('drop'), prev = $('prev'), empty = $('empty');
+const go = $('go'), reset = $('reset'), status = $('status'), out = $('out');
+let blob = null, busy = false;
+
+const SHOPS = [
+  ['Google Shopping', q => 'https://www.google.com/search?tbm=shop&q=' + q],
+  ['Google Bilder', q => 'https://www.google.com/search?tbm=isch&q=' + q],
+  ['Zalando', q => 'https://www.zalando.de/katalog/?q=' + q],
+  ['Amazon', q => 'https://www.amazon.de/s?k=' + q],
+  ['eBay', q => 'https://www.ebay.de/sch/i.html?_nkw=' + q],
+  ['Vinted', q => 'https://www.vinted.de/catalog?search_text=' + q],
+  ['About You', q => 'https://www.aboutyou.de/suche?term=' + q]
+];
+const COLORS = ['#4285f4', '#34a853', '#ff6900', '#ff9900', '#e53238', '#09b1ba', '#141414'];
+
+function setStatus(t, err){ status.textContent = t; status.className = 'status' + (err ? ' err' : ''); }
+
+// Bild verkleinern, damit es schneller zur KI geht
+function shrink(file){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? res(b) : rej(new Error('Bild konnte nicht gelesen werden')), 'image/jpeg', 0.88);
+    };
+    img.onerror = () => rej(new Error('Das ist kein lesbares Bild'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function pick(file){
+  if (!file || !file.type.startsWith('image/')) { setStatus('Bitte ein Bild auswählen.', true); return; }
+  try {
+    blob = await shrink(file);
+    prev.src = URL.createObjectURL(blob); prev.hidden = false; empty.hidden = true;
+    go.disabled = false; reset.hidden = false; out.innerHTML = ''; setStatus('');
+  } catch(e){ setStatus(e.message, true); }
+}
+
+fileIn.addEventListener('change', () => pick(fileIn.files[0]));
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); });
+reset.addEventListener('click', () => { blob = null; fileIn.value = ''; prev.hidden = true; empty.hidden = false; go.disabled = true; reset.hidden = true; out.innerHTML = ''; setStatus(''); });
+
+// ---------- Puter: Anmeldung und KI ----------
+const MODELL = 'gpt-6-luna';   // Bild-KI bei Puter; wenn sie nicht geht, wird das Standard-Modell genommen
+
+const PROMPT = `Du bist ein Mode-Experte. Finde heraus, welches Kleidungsstück auf dem Foto ist.
+Achte dafür genau auf Logos, Schriftzüge, Etiketten, Nähte, Reißverschlüsse, Taschen, Muster, Material und typische Design-Merkmale bekannter Marken.
+Rate die Marke nur, wenn es Hinweise gibt; sonst "Unbekannt".
+Antworte NUR mit JSON, ohne Beschreibung, ohne Markdown, alles auf Deutsch:
+{"art":"z.B. Kapuzenpullover","marke":"Marke oder Unbekannt","modell":"vermutetes Modell oder leer","sicherheit":"hoch|mittel|niedrig",
+"suchbegriffe":["3-4 möglichst genaue Suchbegriffe für Online-Shops mit Marke, Modell und Farbe, der beste zuerst"]}
+Wenn auf dem Foto kein Kleidungsstück ist, setze "art" auf "Kein Kleidungsstück".`;
+
+const loginBtn = $('login'), who = $('who');
+
+function angemeldet(){
+  try { return !!(window.puter && puter.auth.isSignedIn()); } catch(e){ return false; }
+}
+
+async function zeigeKonto(){
+  if (!window.puter) { who.textContent = 'Puter konnte nicht geladen werden. Seite neu laden.'; loginBtn.hidden = true; return; }
+  if (angemeldet()) {
+    let name = '';
+    try { const u = await puter.auth.getUser(); name = u && u.username ? u.username : ''; } catch(e){}
+    who.textContent = name ? 'Angemeldet als ' + name : 'Angemeldet';
+    loginBtn.textContent = 'Abmelden';
+  } else {
+    who.textContent = 'Für die Suche brauchst du ein kostenloses Puter-Konto.';
+    loginBtn.textContent = 'Mit Puter anmelden';
+  }
+}
+
+async function anmelden(){
+  try { await puter.auth.signIn(); } catch(e){ setStatus('Anmeldung abgebrochen.', true); }
+  await zeigeKonto();
+  return angemeldet();
+}
+
+loginBtn.addEventListener('click', async () => {
+  if (angemeldet()) { try { puter.auth.signOut(); } catch(e){} await zeigeKonto(); }
+  else await anmelden();
+});
+
+// Warten, bis Puter geladen ist (bis zu 10 Sekunden), statt sofort aufzugeben
+(async () => {
+  who.textContent = 'Puter wird geladen …';
+  for (let i = 0; i < 40 && !window.puter; i++) await new Promise(r => setTimeout(r, 250));
+  if (!window.puter) {
+    who.textContent = location.protocol === 'file:' || location.hostname === ''
+      ? 'Puter geht nur, wenn die Seite online ist (z. B. über GitHub Pages), nicht als geöffnete Datei.'
+      : 'Puter konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.';
+    loginBtn.hidden = true;
+    return;
+  }
+  zeigeKonto();
+})();
+
+// Text der KI holen (kann String oder Liste sein) und JSON herausziehen
+function antwortText(r){
+  const c = r && r.message ? r.message.content : r;
+  if (typeof c === 'string') return c;
+  if (Array.isArray(c)) return c.map(x => (x && x.text) || '').join('');
+  return String(c || '');
+}
+function leseJSON(t){
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a === -1 || b === -1) throw new Error('Die KI hat keine gültige Antwort gegeben');
+  return JSON.parse(t.slice(a, b + 1));
+}
+
+go.addEventListener('click', async () => {
+  if (busy || !blob) return;
+  if (!window.puter) { setStatus('Puter konnte nicht geladen werden.', true); return; }
+  if (!angemeldet() && !(await anmelden())) { setStatus('Bitte erst mit Puter anmelden.', true); return; }
+  busy = true; go.disabled = true; out.innerHTML = '';
+  setStatus('KI schaut sich das Foto an …');
+  try {
+    const datei = new File([blob], 'kleidung.jpg', { type: 'image/jpeg' });
+    let r;
+    try { r = await puter.ai.chat(PROMPT, datei, { model: MODELL }); }
+    catch(e){ r = await puter.ai.chat(PROMPT, datei); }   // Ersatz: Standard-Modell
+    setStatus('');
+    render(leseJSON(antwortText(r)));
+  } catch(e){
+    const msg = (e && (e.message || (e.error && e.error.message))) || 'unbekannt';
+    setStatus('Fehler: ' + msg, true);
+  }
+  busy = false; go.disabled = !blob;
+});
+
+function el(tag, cls, text){ const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+const str = v => (typeof v === 'string' ? v.trim() : '');
+const arr = v => Array.isArray(v) ? v.map(str).filter(Boolean) : [];
+
+function render(r){
+  const box = el('section', 'res');
+  if (str(r.art) === 'Kein Kleidungsstück') { box.append(el('p', 'kind', 'Kein Kleidungsstück erkannt – versuch ein anderes Foto.')); out.append(box); return; }
+
+  // Kopf: Marke groß, darunter Modell/Art + Sicherheit
+  const head = el('div', 'head');
+  const left = el('div');
+  left.append(el('div', 'brand', str(r.marke) || 'Unbekannt'));
+  left.append(el('p', 'kind', [str(r.modell), str(r.art)].filter(Boolean).join(' · ') || 'Kleidungsstück'));
+  const s = str(r.sicherheit).toLowerCase();
+  head.append(left, el('span', 'conf' + (s === 'mittel' ? ' mid' : s === 'niedrig' ? ' low' : ''), s ? s + ' sicher' : '?'));
+  box.append(head);
+
+  const qs = arr(r.suchbegriffe);
+  if (!qs.length) qs.push([str(r.marke), str(r.art)].filter(x => x && x !== 'Unbekannt').join(' '));
+
+  // Suchbegriff-Auswahl
+  box.append(el('p', 'lbl', 'Gesucht wird nach:'));
+  const qrow = el('div', 'q');
+  box.append(qrow);
+
+  // Shop-Liste: eine große Zeile pro Shop
+  const shops = el('div', 'shops');
+  box.append(shops);
+  const fill = q => {
+    shops.innerHTML = '';
+    const enc = encodeURIComponent(q);
+    SHOPS.forEach(([name, url], i) => {
+      const a = el('a', i === 0 ? 'top' : null); a.href = url(enc); a.target = '_blank'; a.rel = 'noopener';
+      const ic = el('span', 'ic', name[0]); ic.style.background = COLORS[i % COLORS.length];
+      const t = el('span', 'nm'); t.append(el('b', null, name), el('small', null, q));
+      a.append(ic, t, el('span', 'arr', 'Öffnen →'));
+      shops.append(a);
+    });
+    [...qrow.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.q === q));
+  };
+  qs.forEach(q => { const b = el('button', null, q); b.type = 'button'; b.dataset.q = q; b.addEventListener('click', () => fill(q)); qrow.append(b); });
+  fill(qs[0]);
+  out.append(box);
+  box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+}
+</script>
+</body>
+</html>
