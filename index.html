@@ -44,6 +44,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 .ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
 .status{margin-top:16px;color:var(--mute);min-height:1.5em}
 .err{color:var(--acc)}
+.left{margin-top:12px;font-size:14px;color:var(--mute)}
+.left b{color:var(--ink)}
+.limit{margin-top:16px;padding:16px;border:1.5px solid var(--acc);border-radius:14px;background:var(--card)}
+.limit b{display:block;font:600 17px Archivo,sans-serif;margin-bottom:4px}
+.limit button{margin-top:12px}
 
 /* Ergebnis */
 .res{margin-top:28px;scroll-margin-top:16px;animation:in .4s ease}
@@ -134,14 +139,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
     <button class="go" id="go" disabled>Kleidungsstück suchen</button>
     <button class="ghost" id="reset" hidden>Neues Foto</button>
   </div>
+  <div class="left" id="left"></div>
   <div class="status" id="status" role="status"></div>
   <div id="out"></div>
 
   <div class="acc" id="acc">
-    <span id="who">Puter wird geladen …</span>
+    <span id="who">Ohne Anmeldung: 5 Gratis-Suchen pro Tag.</span>
     <button class="ghost" id="login">Mit Puter anmelden</button>
   </div>
-  <p class="note">Die KI läuft über dein Puter-Konto mit monatlichem Gratis-Guthaben. Das Foto wird dafür an Puter geschickt. Verlauf und Favoriten werden in deinem Puter-Konto gespeichert.</p>
+  <p class="note">Ohne Anmeldung sucht die Google-KI (Gemini): 5 Suchen pro Tag, ab 9 Uhr gibt es neue. Verlauf und Favoriten bleiben dann auf diesem Gerät. Mit Puter-Konto suchst du über dein eigenes Gratis-Guthaben, und alles wird in deinem Konto gespeichert. Das Foto wird zur Erkennung an Google bzw. Puter geschickt.</p>
 </div>
 
 <!-- Fenster: Verlauf / Favoriten -->
@@ -170,6 +176,7 @@ let blob = null, thumb = '', busy = false;
 let verlauf = [], favoriten = [], tab = 'hist';
 
 const MAX_VERLAUF = 30;
+const GRATIS_PRO_TAG = 5;      // Suchen pro Tag ohne Anmeldung
 const MODELL = 'gpt-6-luna';   // Bild-KI bei Puter; wenn sie nicht geht, wird das Standard-Modell genommen
 
 const SHOPS = [
@@ -254,9 +261,10 @@ async function zeigeKonto(){
     who.textContent = 'Für die Suche brauchst du ein kostenloses Puter-Konto.';
     loginBtn.textContent = 'Mit Puter anmelden';
     hi.innerHTML = '';
-    hi.append(document.createTextNode('Willkommen!'), el('small', null, 'Melde dich an, um Verlauf und Favoriten zu speichern.'));
-    verlauf = []; favoriten = []; zaehler();
+    hi.append(document.createTextNode('Willkommen!'), el('small', null, 'Du kannst ohne Anmeldung loslegen.'));
+    await ladeDaten();
   }
+  zeigeRest();
 }
 
 async function anmelden(){
@@ -271,13 +279,68 @@ loginBtn.addEventListener('click', async () => {
   else await anmelden();
 });
 
-// ---------- Speichern im Puter-Konto (Verlauf + Favoriten) ----------
+// ---------- Gratis-Suchen ohne Anmeldung (5 pro Tag) ----------
+// Der Tag wechselt um Mitternacht in Kalifornien (= 9 Uhr in Deutschland), genau wie Googles Limit
+function heute(){ return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); }
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+
+function benutzt(){
+  const n = lsGet('kf_nutzung');
+  return n && n.tag === heute() ? n.anzahl : 0;
+}
+function zaehleSuche(){ lsSet('kf_nutzung', { tag: heute(), anzahl: benutzt() + 1 }); }
+const rest = () => Math.max(0, GRATIS_PRO_TAG - benutzt());
+
+function zeigeRest(){
+  const left = $('left');
+  left.innerHTML = '';
+  if (angemeldet()) { left.append(document.createTextNode('Du suchst über dein Puter-Konto.')); return; }
+  const b = el('b', null, rest() + ' von ' + GRATIS_PRO_TAG);
+  left.append(document.createTextNode('Noch '), b, document.createTextNode(' Gratis-Suchen heute'));
+}
+
+function zeigeLimit(text){
+  const box = el('div', 'limit');
+  box.append(el('b', null, 'Für heute aufgebraucht'), document.createTextNode(text));
+  if (window.puter) {
+    box.append(el('br'));
+    const b = el('button', 'go', 'Mit Puter anmelden und weitersuchen'); b.style.flex = 'none';
+    b.addEventListener('click', async () => { if (await anmelden()) { out.innerHTML = ''; setStatus('Angemeldet! Tippe nochmal auf „Kleidungsstück suchen“.'); } });
+    box.append(b);
+  }
+  out.innerHTML = ''; out.append(box);
+}
+
+// ---------- Speichern: mit Konto bei Puter, ohne Konto auf dem Gerät ----------
 function parse(v){ if (typeof v === 'string') { try { return JSON.parse(v); } catch(e){ return null; } } return v; }
+
+const lager = {
+  async list(prefix){
+    if (angemeldet()) {
+      const rows = await puter.kv.list(prefix + '*', true);
+      return (rows || []).map(r => parse(r.value));
+    }
+    const alle = lsGet('kf_daten') || {};
+    return Object.keys(alle).filter(k => k.startsWith(prefix)).map(k => alle[k]);
+  },
+  async set(key, wert){
+    if (angemeldet()) return puter.kv.set(key, JSON.stringify(wert));
+    const alle = lsGet('kf_daten') || {};
+    alle[key] = wert;
+    if (!lsSet('kf_daten', alle)) throw new Error('Speicher voll');
+  },
+  async del(key){
+    if (angemeldet()) return puter.kv.del(key);
+    const alle = lsGet('kf_daten') || {};
+    delete alle[key];
+    lsSet('kf_daten', alle);
+  }
+};
 
 async function liste(prefix){
   try {
-    const rows = await puter.kv.list(prefix + '*', true);
-    return (rows || []).map(r => parse(r.value)).filter(x => x && x.id).sort((a, b) => b.id - a.id);
+    return (await lager.list(prefix)).filter(x => x && x.id).sort((a, b) => b.id - a.id);
   } catch(e){ return []; }
 }
 
@@ -293,11 +356,10 @@ function zaehler(){
 }
 
 async function speichereVerlauf(eintrag){
-  if (!angemeldet()) return;
   try {
-    await puter.kv.set('hist:' + eintrag.id, JSON.stringify(eintrag));
+    await lager.set('hist:' + eintrag.id, eintrag);
     verlauf.unshift(eintrag);
-    while (verlauf.length > MAX_VERLAUF) { const alt = verlauf.pop(); puter.kv.del('hist:' + alt.id).catch(() => {}); }
+    while (verlauf.length > MAX_VERLAUF) { const alt = verlauf.pop(); try { await lager.del('hist:' + alt.id); } catch(e){} }
     zaehler();
   } catch(e){ console.warn('Verlauf nicht gespeichert', e); }
 }
@@ -305,13 +367,12 @@ async function speichereVerlauf(eintrag){
 const istFav = id => favoriten.some(f => f.id === id);
 
 async function toggleFav(eintrag){
-  if (!angemeldet() && !(await anmelden())) return false;
   try {
     if (istFav(eintrag.id)) {
-      await puter.kv.del('fav:' + eintrag.id);
+      await lager.del('fav:' + eintrag.id);
       favoriten = favoriten.filter(f => f.id !== eintrag.id);
     } else {
-      await puter.kv.set('fav:' + eintrag.id, JSON.stringify(eintrag));
+      await lager.set('fav:' + eintrag.id, eintrag);
       favoriten.unshift(eintrag);
     }
     zaehler();
@@ -345,18 +406,49 @@ function leseJSON(t){
   return JSON.parse(t.slice(a, b + 1));
 }
 
+// Mit Puter-Konto: KI über Puter
+async function sucheMitPuter(){
+  const datei = new File([blob], 'kleidung.jpg', { type: 'image/jpeg' });
+  let r;
+  try { r = await puter.ai.chat(PROMPT, datei, { model: MODELL }); }
+  catch(e){ r = await puter.ai.chat(PROMPT, datei); }   // Ersatz: Standard-Modell
+  return leseJSON(antwortText(r));
+}
+
+// Ohne Konto: KI über deinen Server (Gemini)
+function toBase64(b){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1]);
+    fr.onerror = () => rej(new Error('Bild konnte nicht gelesen werden'));
+    fr.readAsDataURL(b);
+  });
+}
+async function sucheOhneKonto(){
+  const bild = await toBase64(blob);
+  const resp = await fetch('/api/suche', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bild })
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (resp.status === 429) { const e = new Error(data.fehler || 'Limit erreicht'); e.limit = data.code || 'person'; throw e; }
+  if (!resp.ok) throw new Error(data.fehler || 'Server-Fehler (' + resp.status + ')');
+  return data;
+}
+
 go.addEventListener('click', async () => {
   if (busy || !blob) return;
-  if (!window.puter) { setStatus('Puter konnte nicht geladen werden.', true); return; }
-  if (!angemeldet() && !(await anmelden())) { setStatus('Bitte erst mit Puter anmelden.', true); return; }
+  const mitKonto = angemeldet();
+  if (!mitKonto && rest() <= 0) {
+    zeigeLimit('Du hast deine ' + GRATIS_PRO_TAG + ' Gratis-Suchen für heute benutzt. Ab 9 Uhr gibt es wieder neue.');
+    return;
+  }
   busy = true; go.disabled = true; out.innerHTML = '';
   setStatus('KI schaut sich das Foto an …');
   try {
-    const datei = new File([blob], 'kleidung.jpg', { type: 'image/jpeg' });
-    let r;
-    try { r = await puter.ai.chat(PROMPT, datei, { model: MODELL }); }
-    catch(e){ r = await puter.ai.chat(PROMPT, datei); }   // Ersatz: Standard-Modell
-    const k = leseJSON(antwortText(r));
+    const k = mitKonto ? await sucheMitPuter() : await sucheOhneKonto();
+    if (!mitKonto) { zaehleSuche(); zeigeRest(); }
     setStatus('');
     const eintrag = {
       id: Date.now(), bild: thumb,
@@ -366,8 +458,13 @@ go.addEventListener('click', async () => {
     render(eintrag);
     if (eintrag.art !== 'Kein Kleidungsstück') speichereVerlauf(eintrag);
   } catch(e){
-    const msg = (e && (e.message || (e.error && e.error.message))) || 'unbekannt';
-    setStatus('Fehler: ' + msg, true);
+    setStatus('');
+    if (e && e.limit === 'global') zeigeLimit('Die Gratis-Suchen für alle sind heute aufgebraucht. Ab 9 Uhr gibt es wieder neue.');
+    else if (e && e.limit) { lsSet('kf_nutzung', { tag: heute(), anzahl: GRATIS_PRO_TAG }); zeigeRest(); zeigeLimit('Du hast deine ' + GRATIS_PRO_TAG + ' Gratis-Suchen für heute benutzt. Ab 9 Uhr gibt es wieder neue.'); }
+    else {
+      const msg = (e && (e.message || (e.error && e.error.message))) || 'unbekannt';
+      setStatus('Fehler: ' + msg, true);
+    }
   }
   busy = false; go.disabled = !blob;
 });
@@ -426,15 +523,6 @@ function zeigeTab(){
   tabFav.setAttribute('aria-selected', tab === 'fav');
   pb.innerHTML = '';
 
-  if (!angemeldet()) {
-    const n = el('div', 'none');
-    n.append(el('b', null, 'Nicht angemeldet'), document.createTextNode('Melde dich mit Puter an, um deinen Verlauf und deine Favoriten zu sehen.'));
-    const b = el('button', 'go', 'Mit Puter anmelden'); b.style.marginTop = '16px'; b.style.flex = 'none';
-    b.addEventListener('click', async () => { await anmelden(); zeigeTab(); });
-    n.append(el('br'), b);
-    pb.append(n); return;
-  }
-
   const liste = tab === 'hist' ? verlauf : favoriten;
   if (!liste.length) {
     const n = el('div', 'none');
@@ -459,7 +547,7 @@ function zeigeTab(){
     const del = el('button', 'del', 'Löschen'); del.type = 'button';
     del.addEventListener('click', async () => {
       const key = (tab === 'hist' ? 'hist:' : 'fav:') + e.id;
-      try { await puter.kv.del(key); } catch(err){}
+      try { await lager.del(key); } catch(err){}
       if (tab === 'hist') verlauf = verlauf.filter(x => x.id !== e.id);
       else favoriten = favoriten.filter(x => x.id !== e.id);
       zaehler(); zeigeTab();
@@ -481,11 +569,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden
 
 // ---------- Start: auf Puter warten ----------
 (async () => {
+  // Ohne Puter funktioniert die Seite trotzdem (Gratis-Suchen + Speichern auf dem Gerät)
+  await ladeDaten(); zeigeRest();
   for (let i = 0; i < 40 && !window.puter; i++) await new Promise(r => setTimeout(r, 250));
   if (!window.puter) {
-    who.textContent = location.protocol === 'file:' || location.hostname === ''
-      ? 'Puter geht nur, wenn die Seite online ist (z. B. über GitHub Pages), nicht als geöffnete Datei.'
-      : 'Puter konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.';
+    who.textContent = 'Anmelden ist gerade nicht möglich – die Gratis-Suchen funktionieren trotzdem.';
     loginBtn.hidden = true;
     return;
   }
