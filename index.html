@@ -144,6 +144,39 @@ main{position:relative;margin-left:210px;min-height:100vh;overflow:hidden}
 .card .act .del{border:1px solid var(--line);background:transparent;color:var(--mute)}
 .none{text-align:center;color:var(--mute);padding:60px 16px;border:1.5px dashed var(--line);border-radius:24px}
 .none b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.head.big img{width:130px;height:130px;border-radius:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{display:flex;flex-direction:column;padding:6px 12px;border-radius:12px;background:var(--soft);line-height:1.25}
+.chip small{font-size:11px;color:var(--mute)}.chip b{font-size:14px;font-weight:600}
+.sec{font-size:20px;font-weight:700;margin:30px 0 12px}
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:12px}
+.prod{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--card);overflow:hidden;text-align:left;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+.prod:hover{transform:translateY(-3px);border-color:var(--ink)}
+.ppic,.spic{position:relative;aspect-ratio:1/1;background:var(--soft);display:grid;place-items:center;width:100%}
+.ppic img,.spic img{width:100%;height:100%;object-fit:cover;display:block}
+.pin{font-size:56px;font-weight:700;color:var(--mute);opacity:.5}
+.ptag{position:absolute;top:10px;left:10px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--ink);color:var(--bg)}
+.ptag.inline{position:static;display:inline-block;margin-bottom:8px}
+.ptag.t-g{background:#1f9d55;color:#fff}.ptag.t-a{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.pinfo{display:flex;flex-direction:column;gap:2px;padding:12px 14px 14px}
+.pinfo small,.sm{display:block;color:var(--mute);font-size:12px}
+.pinfo b{font-size:15px;line-height:1.25}
+.price{margin-top:6px;font-weight:700;font-size:16px}
+.price.big{font-size:24px;margin:8px 0 4px}
+.hint{color:var(--mute);font-size:13px;margin:10px 0 0}
+.more{margin-top:26px;border:1px solid var(--line);border-radius:20px;background:var(--card);padding:4px 16px 16px}
+.more summary{cursor:pointer;font-weight:600;padding:12px 0;list-style:none}
+.more summary::after{content:" ▾";color:var(--mute)}
+.more[open] summary::after{content:" ▴"}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sbox{position:relative;width:min(720px,100%);max-height:90vh;overflow-y:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:22px;animation:up .3s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:760px){.sheet{align-items:center}.sbox{border-radius:26px}}
+.sclose{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px;line-height:1}
+.stop{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:20px;align-items:start;margin-top:10px}
+.spic{border-radius:20px;overflow:hidden}
+.stop h3{margin:2px 0 0;font-size:24px;line-height:1.15}
+@media(max-width:520px){.stop{grid-template-columns:1fr}.spic{max-width:260px}.head.big img{width:90px;height:90px}}
 
 /* Handy / schmale Bildschirme: Leiste unten */
 @media(max-width:760px){
@@ -271,6 +304,13 @@ main{position:relative;margin-left:210px;min-height:100vh;overflow:hidden}
   </div>
 </main>
 
+<div class="sheet" id="sheet" hidden>
+  <div class="sbox" role="dialog" aria-modal="true" aria-label="Produkt">
+    <button class="sclose" id="sheetClose" type="button" aria-label="Schließen">×</button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
 <script src="https://js.puter.com/v2/"></script>
 <script>
 {
@@ -280,7 +320,7 @@ const prev = $('prev'), prevwrap = $('prevwrap'), empty = $('empty'), drop = $('
 let blob = null, thumb = '', busy = false;
 let verlauf = [], favoriten = [], ansicht = 'start';
 
-const MAX_VERLAUF = 30;
+const MAX_VERLAUF = 20;
 const GRATIS_PRO_TAG = 5;
 const MODELL = 'gpt-6-luna';
 
@@ -303,9 +343,12 @@ const KATEGORIEN = [
 const PROMPT = `Du bist ein Mode-Experte. Finde heraus, welches Kleidungsstück auf dem Foto ist.
 Achte dafür genau auf Logos, Schriftzüge, Etiketten, Nähte, Reißverschlüsse, Taschen, Muster, Material und typische Design-Merkmale bekannter Marken.
 Rate die Marke nur, wenn es Hinweise gibt; sonst "Unbekannt".
-Antworte NUR mit JSON, ohne Beschreibung, ohne Markdown, alles auf Deutsch:
+Antworte NUR mit JSON, ohne Markdown, alles auf Deutsch, kurz:
 {"art":"z.B. Kapuzenpullover","marke":"Marke oder Unbekannt","modell":"vermutetes Modell oder leer","sicherheit":"hoch|mittel|niedrig",
-"suchbegriffe":["3-4 möglichst genaue Suchbegriffe für Online-Shops mit Marke, Modell und Farbe, der beste zuerst"]}
+"farbe":"z.B. Schwarz","material":"z.B. Baumwolle","stil":"z.B. Streetwear, oversized","preis_ca":"typischer Neupreis, z.B. 90–120 €",
+"suchbegriffe":["3-4 genaue Suchbegriffe für Online-Shops mit Marke, Modell und Farbe, der beste zuerst"],
+"produkte":[{"name":"Produktname","marke":"Marke","typ":"original|ähnlich|günstiger","preis_ca":"z.B. 60 €","info":"max. 10 Wörter, warum es passt"}]}
+Bei "produkte" 5 Einträge: zuerst das erkannte Original, dann ähnliche Teile anderer Marken, mindestens eins davon günstiger. Nur echte, bekannte Produkte.
 Wenn auf dem Foto kein Kleidungsstück ist, setze "art" auf "Kein Kleidungsstück".`;
 
 // ---------- Hilfen ----------
@@ -372,7 +415,7 @@ async function pick(file){
   try {
     const img = await ladeBild(file);
     blob = await new Promise((res, rej) => zeichne(img, 1280).toBlob(b => b ? res(b) : rej(new Error('Bild konnte nicht gelesen werden')), 'image/jpeg', 0.88));
-    thumb = zeichne(img, 240).toDataURL('image/jpeg', 0.7);
+    thumb = zeichne(img, 600).toDataURL('image/jpeg', 0.82);
     prev.src = URL.createObjectURL(blob);
     prevwrap.hidden = false; empty.hidden = true;
     out.innerHTML = ''; setStatus('Bild bereit – tippe auf die Lupe.');
@@ -470,12 +513,20 @@ async function ladeDaten(){ verlauf = await liste('hist:'); favoriten = await li
 function zaehler(){ $('cntHist').textContent = verlauf.length || ''; $('cntFav').textContent = favoriten.length || ''; }
 
 async function speichereVerlauf(e){
-  try {
-    await lager.set('hist:' + e.id, e);
-    verlauf.unshift(e);
-    while (verlauf.length > MAX_VERLAUF) { const alt = verlauf.pop(); try { await lager.del('hist:' + alt.id); } catch(x){} }
-    zaehler();
-  } catch(x){ console.warn('Verlauf nicht gespeichert', x); }
+  for (let versuch = 0; versuch < 6; versuch++) {
+    try {
+      await lager.set('hist:' + e.id, e);
+      verlauf.unshift(e);
+      while (verlauf.length > MAX_VERLAUF) { const alt = verlauf.pop(); try { await lager.del('hist:' + alt.id); } catch(x){} }
+      zaehler();
+      return;
+    } catch(x){
+      // Speicher voll: ältesten Verlaufseintrag löschen und nochmal
+      const alt = verlauf.pop();
+      if (!alt) { console.warn('Verlauf nicht gespeichert', x); return; }
+      try { await lager.del('hist:' + alt.id); } catch(y){}
+    }
+  }
 }
 const istFav = id => favoriten.some(f => f.id === id);
 async function toggleFav(e){
@@ -532,7 +583,11 @@ async function bildSuche(){
     const k = mitKonto ? await sucheMitPuter() : await sucheOhneKonto();
     if (!mitKonto) { zaehleSuche(); zeigeRest(); }
     setStatus('');
-    const e = { id: Date.now(), bild: thumb, art: str(k.art), marke: str(k.marke) || 'Unbekannt', modell: str(k.modell), sicherheit: str(k.sicherheit).toLowerCase(), suchbegriffe: arr(k.suchbegriffe) };
+    const produkte = (Array.isArray(k.produkte) ? k.produkte : []).slice(0, 6).map(p => ({
+      name: str(p && p.name), marke: str(p && p.marke), typ: str(p && p.typ).toLowerCase(), preis: str(p && p.preis_ca), info: str(p && p.info)
+    })).filter(p => p.name);
+    const e = { id: Date.now(), bild: thumb, art: str(k.art), marke: str(k.marke) || 'Unbekannt', modell: str(k.modell), sicherheit: str(k.sicherheit).toLowerCase(),
+      farbe: str(k.farbe), material: str(k.material), stil: str(k.stil), preis: str(k.preis_ca), suchbegriffe: arr(k.suchbegriffe), produkte };
     render(e);
     if (e.art !== 'Kein Kleidungsstück') speichereVerlauf(e);
   } catch(e){
@@ -560,12 +615,26 @@ $('form').addEventListener('submit', ev => {
 });
 
 // ---------- Ergebnis anzeigen ----------
+function shopListe(q, ziel){
+  ziel.innerHTML = '';
+  const enc = encodeURIComponent(q);
+  SHOPS.forEach(([name, url, farbe]) => {
+    const a = el('a'); a.href = url(enc); a.target = '_blank'; a.rel = 'noopener';
+    const ic = el('span', 'ic', name[0]); ic.style.background = farbe;
+    const nm = el('span', 'nm'); nm.append(el('b', null, name), el('small', null, q));
+    a.append(ic, nm, el('span', 'arr', '↗'));
+    ziel.append(a);
+  });
+}
+const TYPNAME = { original: 'Original', 'ähnlich': 'Ähnlich', aehnlich: 'Ähnlich', 'günstiger': 'Günstiger', guenstiger: 'Günstiger' };
+
 function render(e){
   out.innerHTML = '';
   const box = el('section', 'res');
   if (e.art === 'Kein Kleidungsstück') { box.append(el('p', 'kind', 'Kein Kleidungsstück erkannt – versuch ein anderes Foto.')); out.append(box); return; }
 
-  const head = el('div', 'head');
+  // Kopf: Foto groß + Marke
+  const head = el('div', 'head big');
   if (sicher(e.bild)) { const im = el('img'); im.src = e.bild; im.alt = ''; head.append(im); }
   const t = el('div', 'txt');
   t.append(el('div', 'brand', e.marke || 'Unbekannt'));
@@ -573,33 +642,78 @@ function render(e){
   if (!e.textOnly) {
     const s = e.sicherheit;
     t.append(el('span', 'conf' + (s === 'mittel' ? ' mid' : s === 'niedrig' ? ' low' : ''), s ? s + ' sicher' : 'Sicherheit unbekannt'));
+    const chips = el('div', 'chips');
+    [['Farbe', e.farbe], ['Material', e.material], ['Stil', e.stil], ['Preis', e.preis ? 'ca. ' + e.preis.replace(/^ca\.?\s*/i, '') : '']]
+      .forEach(([k, v]) => { if (v) { const c = el('span', 'chip'); c.append(el('small', null, k), el('b', null, v)); chips.append(c); } });
+    if (chips.children.length) t.append(chips);
   }
   head.append(t);
   if (!e.textOnly) head.append(herz(e));
   box.append(head);
 
-  const qs = e.suchbegriffe && e.suchbegriffe.length ? e.suchbegriffe.slice() : [[e.marke, e.art].filter(x => x && x !== 'Unbekannt').join(' ')];
-  const qrow = el('div', 'q'), shops = el('div', 'shops');
-  if (qs.length > 1) box.append(el('p', 'lbl', 'Gesucht wird nach:'), qrow);
-  else box.append(el('p', 'lbl', 'In Shops suchen:'));
-  box.append(shops);
-  const fill = q => {
-    shops.innerHTML = '';
-    const enc = encodeURIComponent(q);
-    SHOPS.forEach(([name, url, farbe]) => {
-      const a = el('a'); a.href = url(enc); a.target = '_blank'; a.rel = 'noopener';
-      const ic = el('span', 'ic', name[0]); ic.style.background = farbe;
-      const nm = el('span', 'nm'); nm.append(el('b', null, name), el('small', null, q));
-      a.append(ic, nm, el('span', 'arr', '↗'));
-      shops.append(a);
+  // Produkte direkt auf der Seite
+  const produkte = Array.isArray(e.produkte) ? e.produkte : [];
+  if (produkte.length) {
+    box.append(el('h3', 'sec', 'Passende Produkte'));
+    const pg = el('div', 'prods');
+    produkte.forEach((p, i) => {
+      const c = el('button', 'prod'); c.type = 'button';
+      const pic = el('div', 'ppic');
+      if (i === 0 && sicher(e.bild)) { const im = el('img'); im.src = e.bild; im.alt = ''; pic.append(im); }
+      else pic.append(el('span', 'pin', (p.marke || p.name || '?').slice(0, 1).toUpperCase()));
+      const typ = TYPNAME[p.typ] || 'Ähnlich';
+      pic.append(el('span', 'ptag t-' + (typ === 'Original' ? 'o' : typ === 'Günstiger' ? 'g' : 'a'), typ));
+      const inf = el('div', 'pinfo');
+      inf.append(el('small', null, p.marke || ''), el('b', null, p.name));
+      if (p.preis) inf.append(el('span', 'price', 'ca. ' + p.preis.replace(/^ca\.?\s*/i, '')));
+      c.append(pic, inf);
+      c.addEventListener('click', () => oeffneProdukt(p, i === 0 ? e.bild : ''));
+      pg.append(c);
     });
-    [...qrow.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.q === q));
-  };
+    box.append(pg);
+    box.append(el('p', 'hint', 'Preise sind Schätzungen der KI. Tippe auf ein Produkt für Details und Shops.'));
+  }
+
+  // Shops (zum Aufklappen)
+  const qs = e.suchbegriffe && e.suchbegriffe.length ? e.suchbegriffe.slice() : [[e.marke, e.art].filter(x => x && x !== 'Unbekannt').join(' ')];
+  const det = el('details', 'more');
+  if (e.textOnly || !produkte.length) det.open = true;
+  det.append(el('summary', null, 'In Shops suchen'));
+  const qrow = el('div', 'q'), shops = el('div', 'shops');
+  if (qs.length > 1) det.append(qrow);
+  det.append(shops);
+  const fill = q => { shopListe(q, shops); [...qrow.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.q === q)); };
   qs.forEach(q => { const b = el('button', null, q); b.type = 'button'; b.dataset.q = q; b.addEventListener('click', () => fill(q)); qrow.append(b); });
   fill(qs[0]);
+  box.append(det);
+
   out.append(box);
   box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
+
+// Detail-Fenster für ein Produkt (bleibt auf deiner Seite)
+function oeffneProdukt(p, bild){
+  const ov = $('sheet'), body = $('sheetBody');
+  body.innerHTML = '';
+  const top = el('div', 'stop');
+  const pic = el('div', 'spic');
+  if (sicher(bild)) { const im = el('img'); im.src = bild; im.alt = ''; pic.append(im); }
+  else pic.append(el('span', 'pin', (p.marke || p.name || '?').slice(0, 1).toUpperCase()));
+  const inf = el('div');
+  const typ = TYPNAME[p.typ] || 'Ähnlich';
+  inf.append(el('span', 'ptag inline t-' + (typ === 'Original' ? 'o' : typ === 'Günstiger' ? 'g' : 'a'), typ));
+  inf.append(el('small', 'sm', p.marke || ''), el('h3', null, p.name));
+  if (p.preis) inf.append(el('div', 'price big', 'ca. ' + p.preis.replace(/^ca\.?\s*/i, '')));
+  if (p.info) inf.append(el('p', 'kind', p.info));
+  top.append(pic, inf);
+  const q = [p.marke, p.name].filter(Boolean).join(' ').replace(/^(.+?) \1/, '$1');
+  const shops = el('div', 'shops');
+  shopListe(q, shops);
+  body.append(top, el('p', 'lbl', 'Jetzt in Shops ansehen:'), shops);
+  ov.hidden = false; document.body.style.overflow = 'hidden';
+  $('sheetClose').focus();
+}
+function schliesseProdukt(){ $('sheet').hidden = true; document.body.style.overflow = ''; }
 
 // ---------- Favoriten / Verlauf ----------
 function zeigeListe(welche){
@@ -616,7 +730,7 @@ function zeigeListe(welche){
   daten.forEach(e => {
     const c = el('article', 'card');
     const pic = el('div', 'pic');
-    if (sicher(e.bild)) { const im = el('img'); im.src = e.bild; im.alt = e.marke || ''; im.loading = 'lazy'; pic.append(im); }
+    if (sicher(e.bild)) { const im = el('img'); im.src = e.bild; im.alt = e.marke || ''; im.loading = 'lazy'; im.decoding = 'async'; pic.append(im); }
     pic.append(herz(e, () => { if (welche === 'fav') zeigeListe('fav'); }));
     const info = el('div', 'info');
     info.append(el('div', 'b', e.marke || 'Unbekannt'), el('div', 'm', [e.modell, e.art].filter(Boolean).join(' · ') || 'Kleidungsstück'), el('div', 'd', datum(e.id)));
@@ -635,6 +749,10 @@ function zeigeListe(welche){
   });
   ziel.append(grid);
 }
+
+$('sheetClose').addEventListener('click', schliesseProdukt);
+$('sheet').addEventListener('click', ev => { if (ev.target.id === 'sheet') schliesseProdukt(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('sheet').hidden) schliesseProdukt(); });
 
 // ---------- Start ----------
 (async () => {
