@@ -5,16 +5,17 @@
 const MODELLE = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']; // erstes zuerst, zweites als Ersatz
 const GRATIS_PRO_TAG = 5;   // Suchen pro Person und Tag
 
-const PROMPT = `Du bist ein Mode-Experte. Finde heraus, welches Kleidungsstück auf dem Foto ist.
-Achte dafür genau auf Logos, Schriftzüge, Etiketten, Nähte, Reißverschlüsse, Taschen, Muster, Material und typische Design-Merkmale bekannter Marken.
-Rate die Marke nur, wenn es Hinweise gibt; sonst "Unbekannt".
+const PROMPT = `Du bist ein sehr genauer Mode-Experte. Analysiere ALLE gut sichtbaren Kleidungsstücke, Schuhe und Accessoires auf dem Foto (höchstens 4, das wichtigste zuerst).
+So gehst du vor:
+1. Lies zuerst alle sichtbaren Logos, Schriftzüge und Etiketten.
+2. Achte auf Schnitt, Nähte, Reißverschlüsse, Taschen, Muster, Material und typische Design-Merkmale bekannter Marken und Modelle.
+3. Nenne eine Marke nur bei klaren Hinweisen, sonst "Unbekannt". Nenne ein Modell nur, wenn du dir ziemlich sicher bist.
+4. Suchbegriffe so, wie man sie in Online-Shops eintippt: Marke + Modell + Art + Farbe.
 Antworte NUR mit JSON, ohne Markdown, alles auf Deutsch, kurz:
-{"art":"z.B. Kapuzenpullover","marke":"Marke oder Unbekannt","modell":"vermutetes Modell oder leer","sicherheit":"hoch|mittel|niedrig",
-"farbe":"z.B. Schwarz","material":"z.B. Baumwolle","stil":"z.B. Streetwear, oversized","preis_ca":"typischer Neupreis, z.B. 90–120 €",
-"suchbegriffe":["3-4 genaue Suchbegriffe für Online-Shops mit Marke, Modell und Farbe, der beste zuerst"],
-"produkte":[{"name":"Produktname","marke":"Marke","typ":"original|ähnlich|günstiger","preis_ca":"z.B. 60 €","info":"max. 10 Wörter, warum es passt"}]}
-Bei "produkte" 5 Einträge: zuerst das erkannte Original, dann ähnliche Teile anderer Marken, mindestens eins davon günstiger. Nur echte, bekannte Produkte.
-Wenn auf dem Foto kein Kleidungsstück ist, setze "art" auf "Kein Kleidungsstück".`;
+{"teile":[{"box":[ymin,xmin,ymax,xmax],"art":"z.B. Kapuzenpullover","kategorie":"hoodie|tshirt|pullover|hemd|jacke|hose|shorts|kleid|rock|sneaker|schuh|cap|tasche|sonstiges","marke":"Marke oder Unbekannt","modell":"Modell oder leer","sicherheit":"hoch|mittel|niedrig","farbe":"z.B. Schwarz","farbe_hex":"#111111","material":"z.B. Baumwolle","stil":"z.B. Streetwear","preis_ca":"z.B. 90–120 €","suchbegriffe":["3 genaue Suchbegriffe, der beste zuerst"],"produkte":[{"name":"Produktname","marke":"Marke","typ":"original|ähnlich|günstiger","kategorie":"wie oben","farbe_hex":"#hex","preis_ca":"z.B. 60 €","info":"max. 10 Wörter"}]}]}
+"box" ist die Position des Teils im Bild, Werte von 0 bis 1000.
+Bei "produkte" 4 Einträge pro Teil: zuerst das erkannte Original, dann ähnliche echte Produkte anderer Marken, mindestens eins günstiger.
+Wenn kein Kleidungsstück zu sehen ist, antworte {"teile":[]}.`;
 
 // Tag wechselt um Mitternacht in Kalifornien (= 9 Uhr in Deutschland), wie Googles Limit
 const heute = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -36,7 +37,9 @@ function gibZurueck(ip) {
   if (n > 0) zaehler.set(key, n - 1);
 }
 
-async function frageGemini(key, modell, bild) {
+async function frageGemini(key, modell, bild, nachdenken) {
+  const generationConfig = { responseMimeType: 'application/json', maxOutputTokens: 8192, temperature: 0.2 };
+  if (nachdenken) generationConfig.thinkingConfig = { thinkingLevel: 'medium' };
   return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modell + ':generateContent', {
     method: 'POST',
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
@@ -45,7 +48,7 @@ async function frageGemini(key, modell, bild) {
         { inline_data: { mime_type: 'image/jpeg', data: bild } },
         { text: PROMPT }
       ] }],
-      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1500 }
+      generationConfig
     })
   });
 }
@@ -58,7 +61,7 @@ module.exports = async function handler(req, res) {
 
   const bild = req.body && req.body.bild;
   if (typeof bild !== 'string' || bild.length < 100) return res.status(400).json({ fehler: 'Kein Bild geschickt' });
-  if (bild.length > 4000000) return res.status(413).json({ fehler: 'Bild ist zu groß' });
+  if (bild.length > 4500000) return res.status(413).json({ fehler: 'Bild ist zu groß' });
 
   const ip = String(req.headers['x-forwarded-for'] || 'unbekannt').split(',')[0].trim();
   if (!zaehlePerson(ip)) {
@@ -68,8 +71,12 @@ module.exports = async function handler(req, res) {
   try {
     let antwort, daten;
     for (const modell of MODELLE) {
-      antwort = await frageGemini(key, modell, bild);
+      antwort = await frageGemini(key, modell, bild, true);
       daten = await antwort.json().catch(() => ({}));
+      if (antwort.status === 400) {        // "Nachdenken" nicht unterstützt → ohne versuchen
+        antwort = await frageGemini(key, modell, bild, false);
+        daten = await antwort.json().catch(() => ({}));
+      }
       if (antwort.status !== 404) break;   // Modell gibt es nicht → nächstes probieren
     }
 
@@ -84,7 +91,7 @@ module.exports = async function handler(req, res) {
     }
 
     const parts = (((daten.candidates || [])[0] || {}).content || {}).parts || [];
-    const text = parts.map(p => p.text || '').join('');
+    const text = parts.filter(p => !p.thought).map(p => p.text || '').join('');
     const a = text.indexOf('{'), b = text.lastIndexOf('}');
     if (a === -1 || b === -1) {
       gibZurueck(ip);
